@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherOps Platform</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+        .header { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-bottom: 1px solid #334155; padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+        .header h1 { font-size: 1.5rem; font-weight: 700; }
+        .header h1 span { color: #38bdf8; }
+        .header .status { display: flex; gap: 1rem; align-items: center; font-size: 0.85rem; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+        .status-dot.up { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+        .status-dot.down { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+        .status-dot.loading { background: #eab308; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+        .full { grid-column: 1 / -1; }
+
+        .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.5rem; }
+        .card h2 { font-size: 1rem; color: #94a3b8; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+        .card h2 .icon { margin-right: 0.5rem; }
+
+        .login-bar { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+        .login-bar input { background: #0f172a; border: 1px solid #475569; border-radius: 8px; padding: 0.5rem 1rem; color: #e2e8f0; font-size: 0.9rem; width: 220px; }
+        .login-bar input:focus { outline: none; border-color: #38bdf8; }
+        .btn { background: #2563eb; color: white; border: none; border-radius: 8px; padding: 0.5rem 1.25rem; font-size: 0.9rem; cursor: pointer; font-weight: 500; transition: background 0.2s; }
+        .btn:hover { background: #1d4ed8; }
+        .btn:disabled { background: #475569; cursor: not-allowed; }
+        .btn-sm { padding: 0.4rem 0.75rem; font-size: 0.8rem; }
+        .btn-green { background: #16a34a; }
+        .btn-green:hover { background: #15803d; }
+        .token-display { font-size: 0.75rem; color: #22c55e; margin-top: 0.5rem; word-break: break-all; }
+
+        .forecast-form { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end; }
+        .form-group { display: flex; flex-direction: column; gap: 0.25rem; }
+        .form-group label { font-size: 0.75rem; color: #94a3b8; }
+        .form-group input, .form-group select { background: #0f172a; border: 1px solid #475569; border-radius: 8px; padding: 0.5rem 0.75rem; color: #e2e8f0; font-size: 0.9rem; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #38bdf8; }
+
+        .forecast-result { margin-top: 1.25rem; }
+        .temp-big { font-size: 3.5rem; font-weight: 700; color: #f8fafc; line-height: 1; }
+        .temp-big .unit { font-size: 1.5rem; color: #64748b; }
+        .forecast-meta { display: flex; gap: 2rem; margin-top: 1rem; flex-wrap: wrap; }
+        .meta-item { display: flex; flex-direction: column; }
+        .meta-item .label { font-size: 0.75rem; color: #64748b; }
+        .meta-item .value { font-size: 1.1rem; font-weight: 600; color: #cbd5e1; }
+
+        .city-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1rem; }
+        .city-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 1.25rem; text-align: center; }
+        .city-card .city-name { font-size: 0.9rem; color: #94a3b8; margin-bottom: 0.5rem; }
+        .city-card .city-temp { font-size: 2rem; font-weight: 700; }
+        .city-card .city-conf { font-size: 0.8rem; color: #64748b; margin-top: 0.25rem; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+        .stat-box { text-align: center; padding: 1rem; background: #0f172a; border-radius: 10px; border: 1px solid #334155; }
+        .stat-box .stat-value { font-size: 1.75rem; font-weight: 700; color: #38bdf8; }
+        .stat-box .stat-label { font-size: 0.75rem; color: #64748b; margin-top: 0.25rem; }
+
+        .hourly-chart { display: flex; align-items: end; gap: 2px; height: 120px; margin-top: 1rem; padding-top: 0.5rem; }
+        .hourly-bar { flex: 1; background: linear-gradient(to top, #2563eb, #38bdf8); border-radius: 3px 3px 0 0; min-width: 4px; position: relative; transition: height 0.3s; }
+        .hourly-bar:hover { background: linear-gradient(to top, #1d4ed8, #0ea5e9); }
+        .hourly-bar:hover::after { content: attr(data-label); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid #475569; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; white-space: nowrap; }
+
+        .log { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 1rem; font-family: 'SF Mono', 'Consolas', monospace; font-size: 0.8rem; max-height: 200px; overflow-y: auto; margin-top: 1rem; }
+        .log-entry { padding: 0.2rem 0; border-bottom: 1px solid #1e293b; }
+        .log-entry .ts { color: #475569; }
+        .log-entry .method { color: #22c55e; font-weight: 600; }
+        .log-entry .url { color: #38bdf8; }
+        .log-entry .status-ok { color: #22c55e; }
+        .log-entry .status-err { color: #ef4444; }
+
+        .empty { color: #475569; font-style: italic; font-size: 0.9rem; padding: 2rem 0; text-align: center; }
+
+        @media (max-width: 768px) {
+            .grid, .grid-3 { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><span>Weather</span>Ops Platform</h1>
+        <div class="status">
+            <span><span class="status-dot loading" id="gw-dot"></span>Gateway</span>
+            <span><span class="status-dot loading" id="fe-dot"></span>Forecast</span>
+            <span><span class="status-dot down" id="al-dot"></span>Alerting</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Auth -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h2><span class="icon">🔐</span> Authentication</h2>
+            <div class="login-bar">
+                <input type="email" id="email" placeholder="Email" value="demo@weatherops.com">
+                <input type="password" id="password" placeholder="Password" value="demo123">
+                <button class="btn" onclick="login()">Login</button>
+                <span id="auth-status" style="font-size: 0.85rem;"></span>
+            </div>
+            <div class="token-display" id="token-display" hidden></div>
+        </div>
+
+        <div class="grid">
+            <!-- Forecast -->
+            <div class="card">
+                <h2><span class="icon">🌤</span> Weather Forecast</h2>
+                <div class="forecast-form">
+                    <div class="form-group">
+                        <label>City</label>
+                        <select id="city-select" onchange="fillCoords()">
+                            <option value="32.08,34.78">Tel Aviv</option>
+                            <option value="40.71,-74.01">New York</option>
+                            <option value="51.51,-0.13">London</option>
+                            <option value="35.68,139.69">Tokyo</option>
+                            <option value="-33.87,151.21">Sydney</option>
+                            <option value="custom">Custom...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Lat</label>
+                        <input type="number" id="lat" value="32.08" step="0.01" style="width:90px">
+                    </div>
+                    <div class="form-group">
+                        <label>Lon</label>
+                        <input type="number" id="lon" value="34.78" step="0.01" style="width:90px">
+                    </div>
+                    <div class="form-group">
+                        <label>Hours</label>
+                        <input type="number" id="hours" value="24" min="1" max="168" style="width:70px">
+                    </div>
+                    <button class="btn btn-green" onclick="getForecast()">Get Forecast</button>
+                </div>
+                <div class="forecast-result" id="forecast-result">
+                    <div class="empty">Login and request a forecast</div>
+                </div>
+            </div>
+
+            <!-- Model Stats -->
+            <div class="card">
+                <h2><span class="icon">📊</span> Model Performance</h2>
+                <div class="stats-grid" id="model-stats">
+                    <div class="stat-box"><div class="stat-value">--</div><div class="stat-label">MAE</div></div>
+                    <div class="stat-box"><div class="stat-value">--</div><div class="stat-label">RMSE</div></div>
+                    <div class="stat-box"><div class="stat-value">--</div><div class="stat-label">R²</div></div>
+                    <div class="stat-box"><div class="stat-value">--</div><div class="stat-label">Samples</div></div>
+                </div>
+                <div style="margin-top:1rem; text-align:center;">
+                    <button class="btn btn-sm" onclick="getModelStats()">Refresh Stats</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Batch Forecast -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h2><span class="icon">🌍</span> Batch Forecast — Multiple Cities</h2>
+            <button class="btn btn-green" onclick="batchForecast()">Forecast All Cities</button>
+            <div class="city-cards" id="batch-results">
+                <div class="empty" style="grid-column: 1/-1;">Click above to forecast Tel Aviv, New York, London, Tokyo, Sydney</div>
+            </div>
+        </div>
+
+        <!-- Hourly Breakdown -->
+        <div class="card" style="margin-bottom: 1.5rem;" id="hourly-section" hidden>
+            <h2><span class="icon">📈</span> Hourly Temperature Breakdown</h2>
+            <div class="hourly-chart" id="hourly-chart"></div>
+        </div>
+
+        <!-- API Log -->
+        <div class="card">
+            <h2><span class="icon">📝</span> API Request Log</h2>
+            <div class="log" id="api-log">
+                <div class="empty">API calls will appear here</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const GW = 'http://localhost:8000';
+        const FE = 'http://localhost:8001';
+        let token = null;
+
+        function logEntry(method, url, status) {
+            const log = document.getElementById('api-log');
+            if (log.querySelector('.empty')) log.innerHTML = '';
+            const ts = new Date().toLocaleTimeString();
+            const cls = status < 400 ? 'status-ok' : 'status-err';
+            log.innerHTML = `<div class="log-entry"><span class="ts">${ts}</span> <span class="method">${method}</span> <span class="url">${url}</span> <span class="${cls}">${status}</span></div>` + log.innerHTML;
+        }
+
+        async function api(method, url, body) {
+            const opts = { method, headers: { 'Content-Type': 'application/json' } };
+            if (token) opts.headers['Authorization'] = `Bearer ${token}`;
+            if (body) opts.body = JSON.stringify(body);
+            const resp = await fetch(url, opts);
+            logEntry(method, url.replace(GW, '').replace(FE, ''), resp.status);
+            return { data: await resp.json(), status: resp.status };
+        }
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            try {
+                const { data, status } = await api('POST', `${GW}/api/v1/auth/login`, { email, password });
+                if (data.token) {
+                    token = data.token;
+                    document.getElementById('auth-status').innerHTML = '<span style="color:#22c55e">Authenticated (pro tier)</span>';
+                    document.getElementById('token-display').textContent = '';
+                    checkHealth();
+                    getModelStats();
+                } else {
+                    document.getElementById('auth-status').innerHTML = `<span style="color:#ef4444">${data.error}</span>`;
+                }
+            } catch (e) {
+                document.getElementById('auth-status').innerHTML = '<span style="color:#ef4444">Gateway not reachable — run ./run.sh first</span>';
+            }
+        }
+
+        async function checkHealth() {
+            try {
+                const { data } = await api('GET', `${GW}/api/v1/health`);
+                setDot('gw-dot', true);
+                setDot('fe-dot', data.downstream_services?.forecast === 'healthy');
+                setDot('al-dot', data.downstream_services?.alerting === 'healthy');
+            } catch {
+                setDot('gw-dot', false);
+            }
+        }
+
+        function setDot(id, up) {
+            const dot = document.getElementById(id);
+            dot.className = `status-dot ${up ? 'up' : 'down'}`;
+        }
+
+        function fillCoords() {
+            const val = document.getElementById('city-select').value;
+            if (val === 'custom') return;
+            const [lat, lon] = val.split(',');
+            document.getElementById('lat').value = lat;
+            document.getElementById('lon').value = lon;
+        }
+
+        function cityName(lat, lon) {
+            const cities = { '32.08,34.78': 'Tel Aviv', '40.71,-74.01': 'New York', '51.51,-0.13': 'London', '35.68,139.69': 'Tokyo', '-33.87,151.21': 'Sydney' };
+            return cities[`${lat},${lon}`] || `${lat}, ${lon}`;
+        }
+
+        async function getForecast() {
+            if (!token) { alert('Login first'); return; }
+            const lat = parseFloat(document.getElementById('lat').value);
+            const lon = parseFloat(document.getElementById('lon').value);
+            const hours = parseInt(document.getElementById('hours').value);
+            const city = cityName(lat, lon);
+
+            const { data, status } = await api('POST', `${GW}/api/v1/weather/forecast`, {
+                location: { latitude: lat, longitude: lon, city },
+                hours_ahead: hours,
+                include_hourly: true
+            });
+
+            if (status !== 200) {
+                document.getElementById('forecast-result').innerHTML = `<div class="empty" style="color:#ef4444">${data.error || 'Request failed'}</div>`;
+                return;
+            }
+
+            const f = data.forecast;
+            const conf = (f.confidence_score * 100).toFixed(0);
+            const temp = f.predicted_temp_celsius.toFixed(1);
+            const time = new Date(f.forecast_time).toLocaleString();
+
+            document.getElementById('forecast-result').innerHTML = `
+                <div class="temp-big">${temp}<span class="unit">°C</span></div>
+                <div class="forecast-meta">
+                    <div class="meta-item"><span class="label">City</span><span class="value">${f.location.city || city}</span></div>
+                    <div class="meta-item"><span class="label">Conditions</span><span class="value">${f.predicted_conditions}</span></div>
+                    <div class="meta-item"><span class="label">Humidity</span><span class="value">${f.predicted_humidity}%</span></div>
+                    <div class="meta-item"><span class="label">Confidence</span><span class="value">${conf}%</span></div>
+                    <div class="meta-item"><span class="label">Model</span><span class="value">${f.model_version}</span></div>
+                    <div class="meta-item"><span class="label">Forecast For</span><span class="value">${time}</span></div>
+                </div>
+            `;
+
+            // Hourly chart
+            if (data.hourly_breakdown && data.hourly_breakdown.length > 0) {
+                const section = document.getElementById('hourly-section');
+                section.hidden = false;
+                const chart = document.getElementById('hourly-chart');
+                const temps = data.hourly_breakdown.map(h => h.temperature).filter(t => t != null);
+                const min = Math.min(...temps);
+                const max = Math.max(...temps);
+                const range = max - min || 1;
+                chart.innerHTML = temps.map((t, i) =>
+                    `<div class="hourly-bar" style="height:${Math.max(5, ((t - min) / range) * 100)}%" data-label="H+${i+1}: ${t.toFixed(1)}°C"></div>`
+                ).join('');
+            }
+        }
+
+        async function batchForecast() {
+            if (!token) { alert('Login first'); return; }
+            const cities = [
+                { latitude: 32.08, longitude: 34.78, city: 'Tel Aviv' },
+                { latitude: 40.71, longitude: -74.01, city: 'New York' },
+                { latitude: 51.51, longitude: -0.13, city: 'London' },
+                { latitude: 35.68, longitude: 139.69, city: 'Tokyo' },
+                { latitude: -33.87, longitude: 151.21, city: 'Sydney' },
+            ];
+            const { data, status } = await api('POST', `${GW}/api/v1/weather/forecast/batch`, {
+                locations: cities, hours_ahead: 24
+            });
+
+            if (status !== 200) {
+                document.getElementById('batch-results').innerHTML = `<div class="empty" style="color:#ef4444">${data.error || 'Request failed'}</div>`;
+                return;
+            }
+
+            const colors = ['#38bdf8', '#22c55e', '#a78bfa', '#f97316', '#ec4899'];
+            document.getElementById('batch-results').innerHTML = data.forecasts.map((f, i) => {
+                const fc = f.forecast;
+                const temp = fc.predicted_temp_celsius.toFixed(1);
+                const conf = (fc.confidence_score * 100).toFixed(0);
+                return `<div class="city-card">
+                    <div class="city-name">${fc.location.city || cities[i].city}</div>
+                    <div class="city-temp" style="color:${colors[i]}">${temp}°C</div>
+                    <div class="city-conf">${fc.predicted_conditions} | ${conf}% conf</div>
+                </div>`;
+            }).join('');
+        }
+
+        async function getModelStats() {
+            try {
+                const { data } = await api('GET', `${FE}/model/stats`);
+                document.getElementById('model-stats').innerHTML = `
+                    <div class="stat-box"><div class="stat-value">${data.mae}</div><div class="stat-label">MAE</div></div>
+                    <div class="stat-box"><div class="stat-value">${data.rmse}</div><div class="stat-label">RMSE</div></div>
+                    <div class="stat-box"><div class="stat-value">${data.r_squared}</div><div class="stat-label">R²</div></div>
+                    <div class="stat-box"><div class="stat-value">${(data.training_samples / 1000).toFixed(1)}k</div><div class="stat-label">Samples</div></div>
+                `;
+            } catch {}
+        }
+
+        // Auto health check on load
+        checkHealth();
+        getModelStats();
+    </script>
+</body>
+</html>

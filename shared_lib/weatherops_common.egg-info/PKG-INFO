@@ -1,0 +1,7 @@
+Metadata-Version: 2.1
+Name: weatherops-common
+Version: 1.0.0
+Summary: Shared models and utilities for WeatherOps platform
+Author: WeatherOps Team
+Requires-Python: >=3.7
+Provides-Extra: dev

@@ -1,0 +1,7 @@
+pydantic<2.0,>=1.10
+python-dateutil>=2.8
+structlog>=19.2
+
+[dev]
+pytest>=4.6
+pytest-cov>=2.7
